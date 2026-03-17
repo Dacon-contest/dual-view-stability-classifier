@@ -50,9 +50,9 @@ class Config:
     gradient_checkpointing: bool = True
 
     # ── 학습 ──
-    epochs: int = 30
-    batch_size: int = 4
-    grad_accum_steps: int = 4                  # effective batch = 16
+    epochs: int = 300
+    batch_size: int = 24
+    grad_accum_steps: int = 1                  # effective batch = 32
     lr: float = 0.0                            # 0이면 preset에서 자동 설정
     backbone_lr_mult: float = 1.0              # backbone lr = lr * mult
     head_lr_mult: float = 10.0                 # head lr = lr * mult

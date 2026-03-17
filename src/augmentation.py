@@ -11,10 +11,17 @@ IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
+def _crop_size(img_size: int) -> int:
+    """크롭 전 리사이즈 크기. 원본(384)보다 작은 경우 원본 유지, 아니면 +32."""
+    return max(img_size + 32, 384)
+
+
 def get_train_transforms(img_size: int) -> A.Compose:
     """학습용 강한 증강. 조명/카메라 도메인 갭 대응."""
+    resize_to = _crop_size(img_size)
     return A.Compose([
-        A.Resize(img_size, img_size),
+        A.Resize(resize_to, resize_to),
+        A.RandomCrop(img_size, img_size),
         # ── 기하학적 변환 (카메라 위치 변동 시뮬레이션) ──
         A.HorizontalFlip(p=0.5),
         A.Affine(
@@ -59,8 +66,10 @@ def get_train_transforms(img_size: int) -> A.Compose:
 
 def get_val_transforms(img_size: int) -> A.Compose:
     """검증/추론용 기본 변환 (증강 없음)."""
+    resize_to = _crop_size(img_size)
     return A.Compose([
-        A.Resize(img_size, img_size),
+        A.Resize(resize_to, resize_to),
+        A.CenterCrop(img_size, img_size),
         A.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
         ToTensorV2(),
     ])
@@ -71,26 +80,25 @@ def get_tta_transforms(img_size: int) -> list:
     TTA(Test-Time Augmentation) 변환 리스트.
     원본 + 좌우반전 + 밝기변동 등.
     """
+    resize_to = _crop_size(img_size)
+    base_resize = [A.Resize(resize_to, resize_to), A.CenterCrop(img_size, img_size)]
     base_norm = [A.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD), ToTensorV2()]
 
     transforms_list = [
         # 1) 원본
-        A.Compose([A.Resize(img_size, img_size)] + base_norm),
+        A.Compose(base_resize + base_norm),
         # 2) 좌우 반전
-        A.Compose([A.Resize(img_size, img_size), A.HorizontalFlip(p=1.0)] + base_norm),
+        A.Compose(base_resize + [A.HorizontalFlip(p=1.0)] + base_norm),
         # 3) 약간 밝게
-        A.Compose([
-            A.Resize(img_size, img_size),
+        A.Compose(base_resize + [
             A.RandomBrightnessContrast(brightness_limit=(0.1, 0.1), contrast_limit=(0, 0), p=1.0),
         ] + base_norm),
         # 4) 약간 어둡게
-        A.Compose([
-            A.Resize(img_size, img_size),
+        A.Compose(base_resize + [
             A.RandomBrightnessContrast(brightness_limit=(-0.1, -0.1), contrast_limit=(0, 0), p=1.0),
         ] + base_norm),
         # 5) 약간 회전
-        A.Compose([
-            A.Resize(img_size, img_size),
+        A.Compose(base_resize + [
             A.Rotate(limit=(5, 5), border_mode=0, p=1.0),
         ] + base_norm),
     ]

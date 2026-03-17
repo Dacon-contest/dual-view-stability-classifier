@@ -32,8 +32,8 @@ def parse_args():
         choices=list(MODEL_PRESETS.keys()),
         help="학습할 아키텍처 리스트",
     )
-    parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--batch_size", type=int, default=4)
+    parser.add_argument("--epochs", type=int, default=300)
+    parser.add_argument("--batch_size", type=int, default=24)
     parser.add_argument("--no_tta", action="store_true")
     parser.add_argument("--skip_train", action="store_true", help="학습 스킵, 추론만")
     parser.add_argument("--num_workers", type=int, default=4)

@@ -191,18 +191,18 @@ python run_all.py --skip_train
 
 ## 📊 학습 전략 요약
 
-| 전략                  | 설정                                                |
-| --------------------- | --------------------------------------------------- |
-| Cross Validation      | StratifiedKFold, 5-Fold                             |
-| 옵티마이저            | AdamW (weight_decay=0.05)                           |
-| 학습률                | Backbone: 2e-5, Head: 2e-4 (10배)                   |
-| 스케줄러              | Linear Warmup (3 epochs) → Cosine Annealing         |
-| 정밀도                | AMP (FP16 혼합 정밀도)                              |
-| 정규화                | Label Smoothing(0.05), Dropout(0.3), Drop Path(0.2) |
-| 데이터 증강           | Mixup(α=0.3) / CutMix(α=1.0), 강한 공간·색상 변환   |
-| EMA                   | Exponential Moving Average (decay=0.9998)           |
-| Early Stopping        | patience=7                                          |
-| Gradient Accumulation | steps=4 (effective batch=16)                        |
+| 전략                  | 설정                                                                        |
+| --------------------- | --------------------------------------------------------------------------- |
+| Cross Validation      | StratifiedKFold, 5-Fold                                                     |
+| 옵티마이저            | AdamW (weight_decay=0.05)                                                   |
+| 학습률                | Backbone: 2e-5, Head: 2e-4 (10배)                                           |
+| 스케줄러              | Linear Warmup (3 epochs) → Cosine Annealing                                 |
+| 정밀도                | AMP (FP16 혼합 정밀도)                                                      |
+| 정규화                | Label Smoothing(0.05), Dropout(0.3), Drop Path(0.2)                         |
+| 데이터 증강           | Resize(+32) → RandomCrop, Mixup(α=0.3) / CutMix(α=1.0), 강한 공간·색상 변환 |
+| EMA                   | Exponential Moving Average (decay=0.9998)                                   |
+| Early Stopping        | patience=7                                                                  |
+| Gradient Accumulation | steps=4 (effective batch=16)                                                |
 
 ---
 

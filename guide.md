@@ -238,22 +238,25 @@ top[:, :, y1:y2, x1:x2]   = top[indices, :, y1:y2, x1:x2]
 
 #### 세 가지 변환 모드
 
-| 모드   | 함수                     | 용도                             |
-| ------ | ------------------------ | -------------------------------- |
-| 학습용 | `get_train_transforms()` | 강한 증강(공간·색상·노이즈·드롭) |
-| 검증용 | `get_val_transforms()`   | Resize + Normalize만             |
-| TTA용  | `get_tta_transforms()`   | 5가지 약한 변형                  |
+| 모드   | 함수                     | 용도                                           |
+| ------ | ------------------------ | ---------------------------------------------- |
+| 학습용 | `get_train_transforms()` | Resize(+32) → RandomCrop + 강한 공간·색상 증강 |
+| 검증용 | `get_val_transforms()`   | Resize(+32) → CenterCrop + Normalize           |
+| TTA용  | `get_tta_transforms()`   | Resize(+32) → CenterCrop + 5가지 약한 변형     |
 
 #### 학습 변환 파이프라인 (순서)
 
 ```python
-1. Resize(img_size)              # 모델 입력 크기 맞춤
-2. HorizontalFlip(p=0.5)         # 좌우 반전
-3. VerticalFlip(p=0.2)           # 상하 반전 (약한 확률)
+1. Resize(img_size + 32)         # 목표보다 크게 리사이즈 (크롭 여백 확보)
+                                 #   e.g. eva02_large: 448 → 480
+                                 #        convnextv2:  384 → 416
+                                 #        eva02_clip:  336 → 384 (원본 유지)
+2. RandomCrop(img_size)          # 랜덤 위치 크롭 → 위치 기반 augmentation 효과
+3. HorizontalFlip(p=0.5)         # 좌우 반전
 4. Affine(                       # 공간 변환
      scale=(0.85, 1.15),         #   ± 15% 확대/축소
      translate_percent=(-0.1, 0.1), # ± 10% 이동
-     rotate=(-20, 20))           #   ± 20° 회전
+     rotate=(-15, 15))           #   ± 15° 회전
 5. Perspective(scale=0.05)       # 원근 왜곡
 6. ColorJitter(...)              # 밝기/대비/채도/색조 변환
 7. GaussNoise(std=(0.01, 0.05)) # 가우시안 노이즈
@@ -263,6 +266,8 @@ top[:, :, y1:y2, x1:x2]   = top[indices, :, y1:y2, x1:x2]
 11. ToTensorV2()                 # numpy → torch.Tensor
 ```
 
+> **검증/TTA**: `Resize(img_size + 32)` → `CenterCrop(img_size)` 로 항상 정중앙만 크롭합니다.
+
 #### 설계 근거
 
 - 합성 이미지 → 실물 테스트 이미지의 도메인 갭이 클 수 있으므로 **강한 증강**을 사용합니다.
@@ -271,11 +276,12 @@ top[:, :, y1:y2, x1:x2]   = top[indices, :, y1:y2, x1:x2]
 #### TTA (Test-Time Augmentation) 5종
 
 ```python
-[0] 원본 (Resize + Normalize)
-[1] 좌우 반전 (HorizontalFlip)
-[2] 밝게 (ColorJitter brightness +0.1)
-[3] 어둡게 (ColorJitter brightness -0.1)
-[4] 약간 회전 (Affine rotate ±10°)
+# 공통: Resize(img_size + 32) → CenterCrop(img_size)
+[0] 원본 (CenterCrop + Normalize)
+[1] 좌우 반전 (CenterCrop + HorizontalFlip)
+[2] 밝게 (CenterCrop + brightness +0.1)
+[3] 어둡게 (CenterCrop + brightness -0.1)
+[4] 약간 회전 (CenterCrop + rotate 5°)
 ```
 
 추론 시 5가지 변형의 예측을 평균내어 더 안정적인 확률을 얻습니다.
